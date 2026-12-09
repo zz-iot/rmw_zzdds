@@ -79,7 +79,7 @@ jobs:
       image: ros@sha256:fd1a2cf7995148ad54d29fbf452b9084b9b8a386ee36ee8241495410903a58cf
     steps:
       - name: Check out rmw_zzdds
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.rmw_zzdds_repo }}
           # Empty inputs.rmw_zzdds_ref -> rmw_zzdds's default branch. Do NOT
@@ -90,28 +90,18 @@ jobs:
           persist-credentials: false
 
       - name: Check out zzdds
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.zzdds_repo }}
           ref: ${{ inputs.zzdds_ref }}
           path: zzdds
           persist-credentials: false
 
-      - name: Determine compiler from zzdds manifest
-        id: zig-version
-        shell: bash
-        run: |
-          python3 - <<'PY_ZIG' >> "$GITHUB_OUTPUT"
-          import pathlib, re
-          text = pathlib.Path("zzdds/build.zig.zon").read_text()
-          version = re.search(r'\.minimum_zig_version\s*=\s*"([^"]+)"', text).group(1)
-          print(f"version={version}")
-          PY_ZIG
-
       - name: Install Zig
-        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        uses: zz-iot/setup-zig@v1
         with:
-          version: ${{ steps.zig-version.outputs.version }}
+          # zzdds's minimum_zig_version.
+          zon-path: zzdds/build.zig.zon
 
       - name: Build rmw_zzdds and run its tests
         # --upstream-tests (the script default, spelled out here like --test):
@@ -125,7 +115,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rmw-zzdds-test-results-zzdds-pr
           path: ${{ runner.temp }}/rmw-ci-ws/ros_ws/build/*/test_results/**/*.xml
@@ -140,7 +130,7 @@ jobs:
     outputs:
       matrix: ${{ steps.build.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ${{ inputs.rmw_zzdds_repo || github.repository }}
           ref: ${{ inputs.rmw_zzdds_ref || github.sha }}
@@ -179,7 +169,7 @@ jobs:
 
     steps:
       - name: Check out rmw_zzdds
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.rmw_zzdds_repo || github.repository }}
           ref: ${{ inputs.rmw_zzdds_ref || github.sha }}
@@ -187,28 +177,18 @@ jobs:
           persist-credentials: false
 
       - name: Check out zzdds
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.zzdds_repo || 'zz-iot/zzdds' }}
           ref: ${{ matrix.zzdds_ref }}
           path: zzdds
           persist-credentials: false
 
-      - name: Determine compiler from zzdds manifest
-        id: zig-version
-        shell: bash
-        run: |
-          python3 - <<'PY_ZIG' >> "$GITHUB_OUTPUT"
-          import pathlib, re
-          text = pathlib.Path("zzdds/build.zig.zon").read_text()
-          version = re.search(r'\.minimum_zig_version\s*=\s*"([^"]+)"', text).group(1)
-          print(f"version={version}")
-          PY_ZIG
-
       - name: Install Zig
-        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        uses: zz-iot/setup-zig@v1
         with:
-          version: ${{ steps.zig-version.outputs.version }}
+          # zzdds's minimum_zig_version.
+          zon-path: zzdds/build.zig.zon
 
       - name: Build rmw_zzdds and run its tests
         # --upstream-tests (the script default, spelled out here like --test):
@@ -230,7 +210,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rmw-zzdds-test-results-${{ matrix.name }}-${{ matrix.ros_target }}
           path: |
