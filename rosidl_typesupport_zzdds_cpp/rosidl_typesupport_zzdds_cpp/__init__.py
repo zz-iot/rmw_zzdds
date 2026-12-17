@@ -225,6 +225,7 @@ def filter_field_cases(message, expression='ros_message', c_layout=False, indent
     pad = ' ' * indent
     lines = []
     floating = {'float', 'double'}
+    unsigned = {'octet', 'char', 'wchar', 'uint8', 'uint16', 'uint32', 'uint64'}
     for member in message.structure.members:
         type_ = member.type
         if not isinstance(type_, (BasicType, AbstractString)):
@@ -237,22 +238,52 @@ def filter_field_cases(message, expression='ros_message', c_layout=False, indent
             if type_.typename == 'long double':
                 lines.append(f'{pad}  return false;')
             elif type_.typename in floating:
+                macro = 'ZZDDS_FILTER_KIND_F32' if type_.typename == 'float' else 'ZZDDS_FILTER_KIND_F64'
+                legacy = '3' if type_.typename == 'float' else '1'
                 lines.extend([
-                    f'{pad}  out->kind = {"3" if type_.typename == "float" else "1"};',
+                    f'#ifdef {macro}',
+                    f'{pad}  out->kind = {macro};',
+                    '#else',
+                    f'{pad}  out->kind = {legacy};',
+                    '#endif',
                     f'{pad}  out->f = static_cast<double>({value});',
+                    f'{pad}  return true;',
+                ])
+            elif type_.typename in unsigned:
+                cast_expr = (
+                    f'static_cast<uint64_t>(static_cast<unsigned char>({value}))'
+                    if type_.typename == 'char'
+                    else f'static_cast<uint64_t>({value})'
+                )
+                lines.extend([
+                    '#ifdef ZZDDS_FILTER_KIND_U64',
+                    f'{pad}  out->kind = ZZDDS_FILTER_KIND_U64;',
+                    f'{pad}  out->u = {cast_expr};',
+                    '#else',
+                    f'{pad}  out->kind = 0;',
+                    f'{pad}  out->i = static_cast<int64_t>({value});',
+                    '#endif',
                     f'{pad}  return true;',
                 ])
             else:
                 lines.extend([
+                    '#ifdef ZZDDS_FILTER_KIND_I64',
+                    f'{pad}  out->kind = ZZDDS_FILTER_KIND_I64;',
+                    '#else',
                     f'{pad}  out->kind = 0;',
+                    '#endif',
                     f'{pad}  out->i = static_cast<int64_t>({value});',
                     f'{pad}  return true;',
                 ])
         elif c_layout:
             lines.extend([
                 f'{pad}  if ({value}.size > scratch_len) {{ return false; }}',
-                f'{pad}  std::memcpy(scratch, {value}.data, {value}.size);',
+                f'{pad}  if ({value}.size > 0) {{ std::memcpy(scratch, {value}.data, {value}.size); }}',
+                '#ifdef ZZDDS_FILTER_KIND_STRING',
+                f'{pad}  out->kind = ZZDDS_FILTER_KIND_STRING;',
+                '#else',
                 f'{pad}  out->kind = 2;',
+                '#endif',
                 f'{pad}  out->s_ptr = scratch;',
                 f'{pad}  out->s_len = {value}.size;',
                 f'{pad}  return true;',
@@ -260,8 +291,12 @@ def filter_field_cases(message, expression='ros_message', c_layout=False, indent
         else:
             lines.extend([
                 f'{pad}  if ({value}.size() > scratch_len) {{ return false; }}',
-                f'{pad}  std::memcpy(scratch, {value}.data(), {value}.size());',
+                f'{pad}  if (!{value}.empty()) {{ std::memcpy(scratch, {value}.data(), {value}.size()); }}',
+                '#ifdef ZZDDS_FILTER_KIND_STRING',
+                f'{pad}  out->kind = ZZDDS_FILTER_KIND_STRING;',
+                '#else',
                 f'{pad}  out->kind = 2;',
+                '#endif',
                 f'{pad}  out->s_ptr = scratch;',
                 f'{pad}  out->s_len = {value}.size();',
                 f'{pad}  return true;',
