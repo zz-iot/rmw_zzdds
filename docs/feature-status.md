@@ -14,6 +14,10 @@ This table is normative for the current development branch.
 | Remote graph | Foundation implemented through DDS publication/subscription built-in topics; broader multi-process coverage remains |
 | Services and clients | Foundation implemented: request/response transport, readiness, identity, lifecycle, and upstream suites pass |
 | Static C message type support | Foundation implemented: generated XCDR1 callbacks and endpoint integration; broader conformance remains Stage 2 |
+| Checked sample admission | Generated validation and key extraction for incoming CDR. Service payloads use a separate header adapter. |
+| Topic sharing | Publishers and subscriptions share a base Topic within a context. Each subscription has its own filter. |
+| Content filters | Create, update and clear expressions in place. Generated accessors expose supported top-level scalar and string fields. |
+| Status events | Publication/subscription matches, liveliness lost/changed, offered/requested deadline misses, incompatible QoS and message loss. See [event handling](../rmw_zzdds_cpp/src/rmw_event.cpp). |
 | Dynamic type discovery/messages | Unsupported |
 | Loaned messages | Compatibility implementation: middleware-owned initialized ROS messages are serialized/deserialized through zzdds; not transport zero-copy |
 | DDS Security | Unsupported |
@@ -21,9 +25,13 @@ This table is normative for the current development branch.
 “In development” is not a compatibility claim.  A feature becomes supported
 only after its conformance, failure-path, and resource-lifetime tests pass.
 
-The library exports the complete RMW symbol set required by the pinned Rolling
-proxy.  Operations beyond the table's implemented subset currently return
-`RMW_RET_UNSUPPORTED` (or `nullptr`/`false` for the corresponding API shape).
+Symbol coverage for the pinned Rolling proxy includes
+[unsupported operations](../rmw_zzdds_cpp/src/unsupported.cpp). Examples
+include publisher liveliness assertion, network flow endpoint queries,
+allocation initialization and the new-message, request and response callbacks.
+These callbacks are distinct from status event callbacks. The generated
+size callback used internally by `rmw_serialize` does not implement the
+public `rmw_get_serialized_message_size` operation.
 
 The static C++ and C-layout generators currently cover ROS primitives (except
 `long double`), strings and wide strings, fixed arrays, bounded and unbounded

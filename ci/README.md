@@ -60,7 +60,14 @@ podman run --rm \
 `--zzdds-src` / `--rmw-zzdds-src` take a local checkout; drop them and pass
 `--zzdds-ref` / `--rmw-zzdds-ref` to clone a specific commit from github.com
 instead. `--print-matrix {pr,schedule,zzdds-pr}` emits the workflow's build
-matrix as JSON and exits. Add `--no-upstream-tests` to skip the
+matrix as JSON and exits. Include the workflow release pin to inspect
+both gating legs from the repository root.
+
+```sh
+python3 ci/build_and_test.py --print-matrix pr --zzdds-release v0.3.14-zig.0.17.1
+```
+
+Add `--no-upstream-tests` to skip the
 `test_rmw_implementation` layer for a faster local iteration.
 
 ## The pinned ROS inputs
@@ -96,9 +103,9 @@ its package has since been removed from apt; bumping the pins is the fix.
   nothing and gating on every leg. If a specific suite proves flaky under
   zzdds's discovery timing, split the `-R` filter so the stable suites keep
   gating while the flaky one runs non-gating.
-- **Release-axis matrix legs.** `build_matrix()` adds a "last zzdds release"
-  leg when given `--zzdds-release`; a "last rmw_zzdds release" leg is a
-  checkout-ref change in `ci.yml`. Both are inert until the first release tags.
+- **Previous rmw_zzdds release.** The workflow already tests zzdds main
+  and the pinned zzdds release. Testing a previous release of rmw_zzdds
+  itself would require a separate checkout selection.
 
 For local co-development before a zidl release, pass `--zidl-src /path/to/zidl`
 alongside `--zzdds-src`. The runner copies it into the scratch workspace as a
