@@ -29,7 +29,8 @@ selected directly for ROS C aggregate handles.
 
 The data-plane boundary has two independent tests. A C-binding contract test
 creates ordinary DDS entities, waits for matching and data availability, and
-round-trips an opaque serialized payload. An RMW integration test performs
+round-trips an opaque serialized payload. Its [accept-any callback](../rmw_zzdds_cpp/test/test_zzdds_c_binding.cpp)
+is a test fixture. Production endpoints register generated sample validators. An RMW integration test performs
 both typed and serialized publish/take through matched endpoints, checks the
 decoded message and exact serialized bytes, verifies subscription readiness
 through `rmw_wait`, and then verifies complete RMW/DDS lifecycle teardown. The
@@ -66,8 +67,11 @@ This is on by default in every workflow job — the PR / scheduled matrix and th
 passed. It covers the upstream publisher, subscription, service, client, graph,
 wait-set, and event suites (including the loaned-message API cases).
 
-The last recorded local run passed the publisher suite (18 tests) and the
-subscription suite (32 tests); the CI run is authoritative once green.
+The [workflow](../.github/workflows/ci.yml) also selects ROS integration
+coverage by matrix entry. The pinned zzdds release runs the action and
+service smoke subset plus [mixed-vendor delivery](../ci/README.md#mixed-vendor-smoke-test).
+The moving Rolling job adds wider communication, rclcpp and QoS suites.
+See the [integration overlay](../ci/rolling-integration.repos) for the inputs.
 
 The subscription cases include a ROS C-layout
 `test_msgs/UnboundedSequences` publish/take path, readiness across repeated
@@ -94,6 +98,10 @@ setting, changing and clearing a filter all happen in place
 matches, untaken samples and reliable readiness. `test_content_filter_events`
 covers that; the upstream creation, get/set, filtering, reset, and
 same-base-topic lifecycle tests pass.
+
+[Shared Topic tests](../rmw_zzdds_test/test/test_shared_topic.cpp) cover
+multiple endpoints using one base topic. [Event callback tests](../rmw_zzdds_test/test/test_event_callbacks.cpp)
+exercise status notifications separately from wait-set readiness.
 
 The focused RMW suite additionally exercises the compatibility-loan data path
 end to end: borrow, populate, publish, deserialize into a subscription loan,
