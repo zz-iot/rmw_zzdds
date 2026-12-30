@@ -9,6 +9,16 @@
 namespace
 {
 
+// The test type is keyless and opaque: any encapsulated payload is a sample.
+int accept_any_sample(const uint8_t *, size_t len, int, uint8_t hash_out[16])
+{
+  if (len < 4) {
+    return -1;
+  }
+  std::memset(hash_out, 0, 16);
+  return 0;
+}
+
 bool wait_for_status(DDS_Entity entity, DDS_StatusMask mask)
 {
   DDS_StatusCondition status = DDS_Entity_get_statuscondition(entity);
@@ -80,8 +90,8 @@ TEST(ZzddsCBinding, SerializedWriterReaderRoundTrip)
   DDS_DomainParticipant participant = DDS_DomainParticipantFactory_create_participant(
     dds_factory, 0U, nullptr, nullptr, DDS_STATUS_MASK_NONE);
   ASSERT_NE(nullptr, participant);
-  ASSERT_EQ(0, zzdds_register_type_support(
-      participant, "rmw_zzdds_test_type", nullptr, nullptr, nullptr));
+  ASSERT_EQ(0, zzdds_register_type_support_checked(
+      participant, "rmw_zzdds_test_type", accept_any_sample, 0, nullptr));
 
   DDS_Publisher publisher = DDS_DomainParticipant_create_publisher(
     participant, nullptr, nullptr, DDS_STATUS_MASK_NONE);
